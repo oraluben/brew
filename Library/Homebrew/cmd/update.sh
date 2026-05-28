@@ -83,7 +83,7 @@ git() {
 
 git_init_if_necessary() {
   safe_cd "${HOMEBREW_REPOSITORY}"
-  if [[ ! -d ".git" ]]
+  if ! git rev-parse --git-dir &>/dev/null
   then
     set -e
     trap '{ rm -rf .git; exit 1; }' EXIT
@@ -107,7 +107,7 @@ git_init_if_necessary() {
 
   [[ -d "${HOMEBREW_CORE_REPOSITORY}" ]] || return
   safe_cd "${HOMEBREW_CORE_REPOSITORY}"
-  if [[ ! -d ".git" ]]
+  if ! git rev-parse --git-dir &>/dev/null
   then
     set -e
     trap '{ rm -rf .git; exit 1; }' EXIT
@@ -694,8 +694,10 @@ EOS
   # kill all of subprocess on interrupt
   trap '{ /usr/bin/pkill -P $$; wait; exit 130; }' SIGINT
 
-  local update_failed_file="${HOMEBREW_REPOSITORY}/.git/UPDATE_FAILED"
-  local missing_remote_ref_dirs_file="${HOMEBREW_REPOSITORY}/.git/FAILED_FETCH_DIRS"
+  local git_dir
+  git_dir="$(git -C "${HOMEBREW_REPOSITORY}" rev-parse --git-dir)"
+  local update_failed_file="${git_dir}/UPDATE_FAILED"
+  local missing_remote_ref_dirs_file="${git_dir}/FAILED_FETCH_DIRS"
   rm -f "${update_failed_file}"
   rm -f "${missing_remote_ref_dirs_file}"
 
@@ -710,7 +712,7 @@ EOS
       continue
     fi
 
-    [[ -d "${DIR}/.git" ]] || continue
+    git -C "${DIR}" rev-parse --git-dir &>/dev/null || continue
     cd "${DIR}" || continue
 
     if [[ "${DIR}" = "${HOMEBREW_REPOSITORY}" && "${HOMEBREW_REPOSITORY}" = "${HOMEBREW_PREFIX}" ]]
@@ -945,7 +947,7 @@ EOS
       continue
     fi
 
-    [[ -d "${DIR}/.git" ]] || continue
+    git -C "${DIR}" rev-parse --git-dir &>/dev/null || continue
     cd "${DIR}" || continue
     if ! git config --local --get remote.origin.url &>/dev/null
     then
